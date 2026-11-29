@@ -1,0 +1,24 @@
+=======================================================
+EcoCycle - UN SDG 12: Responsible Consumption & Production
+Checkpoint 3: Individual Submission
+=======================================================
+
+Student Name   : Peter Nolan
+Student ID     : 24338893
+Team           : Orange Team
+Module         : Object Oriented Programming (OOP)
+Section        : Section C - Reuse Marketplace (package: marketplace)
+
+GitHub Repository URL:
+https://github.com/peternolan02-glitch/ecocycle
+
+Branch:
+main
+
+Notes on Submission:
+- Section C (Reuse Marketplace) is fully implemented in src/marketplace/.
+- Implements Tradable interface, abstract Listing with DonationListing & SwapListing subclasses.
+- MarketplaceManager provides ArrayList CRUD, 30-day auto-expiry, status tracking, search filters, and persistent file I/O (data/marketplace.txt).
+- MarketplaceMenuGUI provides 3 full Swing screens with back navigation.
+- EcoCycle launcher (src/ecocycle/MainMenuGUI.java) connects all 3 team sections (A: Jamie, B: Valentin, C: Peter).
+=======================================================

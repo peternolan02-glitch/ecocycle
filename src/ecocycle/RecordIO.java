@@ -66,4 +66,9 @@ public final class RecordIO { // open to any package in the project, and final s
             throw new IllegalArgumentException("Invalid number format: " + text, ex);
         }
     }
+
+    // Turns text ("true" or "false") from a file into a boolean using a ternary check
+    public static boolean toBoolean(String text) {
+        return (text != null && "true".equalsIgnoreCase(text.trim())) ? true : false;
+    }
 }

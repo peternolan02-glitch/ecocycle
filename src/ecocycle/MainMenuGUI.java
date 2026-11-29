@@ -16,11 +16,11 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import footprint.FootprintMenuGUI;
 import marketplace.MarketplaceMenuGUI;
+import recycling.RecycleMenuGUI;
 
 // Main landing menu screen that opens each section of the app
 public class MainMenuGUI extends JFrame {
@@ -51,14 +51,8 @@ public class MainMenuGUI extends JFrame {
         JButton marketButton = AppTheme.createButton("3. Reuse Marketplace");
         JButton exitButton = AppTheme.createButton("Exit");
 
-        // Section A is not yet merged into this branch, so show a friendly notice
-        recyclingButton.addActionListener(e -> JOptionPane.showMessageDialog(
-                this,
-                "Section A (Waste & Recycling Tracker) is maintained by Jamie and will be merged for the final submission.",
-                "Section A",
-                JOptionPane.INFORMATION_MESSAGE));
-
-        // Open Section B (Valentin) or Section C (Peter)
+        // Open Section A (Jamie), Section B (Valentin), or Section C (Peter)
+        recyclingButton.addActionListener(e -> openSection(new RecycleMenuGUI()));
         footprintButton.addActionListener(e -> openSection(new FootprintMenuGUI()));
         marketButton.addActionListener(e -> openSection(new MarketplaceMenuGUI()));
         exitButton.addActionListener(e -> dispose()); // closes the app
