@@ -1,15 +1,26 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - Shared Interface
  *
- * Package : ecocycle
- * Purpose : Shared interface for classes that calculate an environmental impact (like CO2 or waste saved).
+ * Author  : Jamie Stackpoole (25130340)
+ * Package : ecocycle  (shared helper)
+ * Purpose : A shared contract for anything that can report a carbon impact.
+ *           Section A (waste) and Section B (footprint) both implement it, so
+ *           the two sections measure impact in exactly the same way.
+ *
+ * Note    : It is an interface rather than a class because we only need the
+ *           behaviour - there are no fields to share.
  */
-package ecocycle; // shared package so all sections can use this interface
+package ecocycle;
 
-// Any class that implements this interface must provide its own calculateImpact() method
+/**
+ * Anything that can work out its own carbon impact.
+ */
 public interface ImpactCalculable {
 
-    // Calculates and returns the environmental impact as a decimal number (e.g. kg of CO2e)
+    /**
+     * The carbon impact of this item or activity, in kg CO2e.
+     *
+     * @return the impact in kg CO2e
+     */
     double calculateImpact();
 }

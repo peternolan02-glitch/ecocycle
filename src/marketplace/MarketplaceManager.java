@@ -1,361 +1,306 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - Section C (Reuse Marketplace)
+ * Checkpoint 3 - working section
  *
  * Author  : Peter Nolan (24338893)
- * Package : marketplace
- * Purpose : Collection manager class that holds and manipulates the ArrayList
- *           of Listing objects. Handles CRUD, 30-day auto-expiry, stats,
- *           and file reading/writing.
+ * Package : marketplace  (Section C)
+ * Purpose : Holds every Listing object in an ArrayList and provides the
+ *           Add / Display / Search / Delete operations plus claiming.
  */
-package marketplace; // places this inside the marketplace package
+package marketplace;
 
-import java.io.BufferedReader; // tools for reading from a text file line by line
-import java.io.BufferedWriter; // tools for buffering file writes so it writes efficiently
-import java.io.File; // represents file and folder paths on the computer
-import java.io.FileNotFoundException; // thrown if the file does not exist when loading
-import java.io.FileReader; // reads raw characters from a file
-import java.io.FileWriter; // writes raw characters to a file
-import java.io.IOException; // general file input/output error
-import java.io.PrintWriter; // writes formatted lines of text to a file (like println)
-import java.time.LocalDate; // javas modern date class for handling yyyy-mm-dd
-import java.time.temporal.ChronoUnit; // calculates the number of days between two dates for expiry
-import java.util.ArrayList; // resizable arraylist required for the 10-mark data structure requirement
-import ecocycle.RecordIO; // helper we made in ecocycle for splitting and joining pipe lines
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.Date;
 
-// Manages the collection of all listings in memory and coordinates file I/O and searches
-// This acts as the brain of section c holding the actual data and business rules
+/**
+ * The collection manager for Section C: it owns the ArrayList of listings.
+ */
 public class MarketplaceManager {
 
-    // Default file location where marketplace data is saved (data folder in project root)
-    // Uses File.separator so it works on both windows and mac without hardcoding slashes
-    public static final String DEFAULT_FILE = "data" + File.separator + "marketplace.txt";
+    /** Where the listings are saved when the user does not choose a name. */
+    public static final String DEFAULT_FILE =
+            "data" + File.separator + "listings.txt";
 
-    // Data structure storing all marketplace listings (satisfies the 10-mark Data Structure requirement)
-    // private final so outside classes cannot overwrite the list reference directly
-    private final ArrayList<Listing> listings;
+    /** The in-memory store of listings. */
+    private final ArrayList<Listing> listings = new ArrayList<Listing>();
 
-    // Constructor creates a fresh, empty ArrayList ready to hold listings in memory
-    public MarketplaceManager() {
-        this.listings = new ArrayList<>(); // instantiate the empty list
-    }
+    /* ---------------------------------------------------------------------
+       ADD, DISPLAY, SEARCH, DELETE  (the four operations every section has)
+       --------------------------------------------------------------------- */
 
-    // CRUD: Add a new listing to the ArrayList
-    // Called by PostListingFormGUI when a user hits save listing
+    /** Adds a listing to the collection. */
     public void addListing(Listing listing) {
-        if (listing != null) { // guard check so we never store a null listing in our list
-            listings.add(listing); // adds the listing to the end of the arraylist
-        }
+        listings.add(listing);
     }
 
-    // Returns how many total listings are currently stored
-    // used by GUI to display counts and check if list is empty
+    /** Builds the text shown by the Browse All button, one line per listing. */
+    public String displayAll() {
+        if (listings.isEmpty()) {
+            return "No listings posted yet.";
+        }
+        StringBuilder out = new StringBuilder();
+        for (Listing listing : listings) {
+            out.append(listing.toString()).append(System.lineSeparator());
+        }
+        return out.toString();
+    }
+
+    /** Searches the title and owner for a word, ignoring case and spaces. */
+    public ArrayList<Listing> searchByKeyword(String keyword) {
+        ArrayList<Listing> found = new ArrayList<Listing>();
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return found;
+        }
+        String wanted = keyword.trim().toLowerCase();
+        for (Listing listing : listings) {
+            String haystack = (listing.getTitle() + " " + listing.getOwner())
+                    .toLowerCase();
+            if (haystack.contains(wanted)) {
+                found.add(listing);
+            }
+        }
+        return found;
+    }
+
+    /** Matches the category exactly, ignoring case and surrounding spaces. */
+    public ArrayList<Listing> searchByCategory(String category) {
+        ArrayList<Listing> found = new ArrayList<Listing>();
+        if (category == null) {
+            return found;
+        }
+        String wanted = category.trim();
+        for (Listing listing : listings) {
+            if (listing.getCategory().equalsIgnoreCase(wanted)) {
+                found.add(listing);
+            }
+        }
+        return found;
+    }
+
+    /** Matches the status exactly, e.g. "Available" or "Claimed". */
+    public ArrayList<Listing> searchByStatus(String status) {
+        ArrayList<Listing> found = new ArrayList<Listing>();
+        if (status == null) {
+            return found;
+        }
+        String wanted = status.trim();
+        for (Listing listing : listings) {
+            if (listing.getStatus().equalsIgnoreCase(wanted)) {
+                found.add(listing);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * The listings of one person - what the My Listings button shows. Case
+     * is ignored, so the name need not be typed exactly.
+     */
+    public ArrayList<Listing> getListingsByOwner(String owner) {
+        ArrayList<Listing> found = new ArrayList<Listing>();
+        if (owner == null) {
+            return found;
+        }
+        String wanted = owner.trim();
+        for (Listing listing : listings) {
+            if (listing.getOwner().equalsIgnoreCase(wanted)) {
+                found.add(listing);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Looks for one listing by its id, e.g. L001.
+     *
+     * @return the listing, or null if there is no match
+     */
+    public Listing findById(String id) {
+        if (id == null) {
+            return null;
+        }
+        String wanted = id.trim();
+        for (Listing listing : listings) {
+            if (listing.getId().equalsIgnoreCase(wanted)) {
+                return listing;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Deletes one listing by its id.
+     *
+     * @return true if something was removed, false if no id matched
+     */
+    public boolean deleteById(String id) {
+        Listing target = findById(id);
+        if (target == null) {
+            return false;
+        }
+        return listings.remove(target);
+    }
+
+    /**
+     * Marks a listing as taken. False means the id was unknown or the item
+     * had already been claimed.
+     */
+    public boolean claimListing(String id) {
+        Listing target = findById(id);
+        if (target == null) {
+            return false;
+        }
+        return target.claim();
+    }
+
+    /* ---------------------------------------------------------------------
+       NUMBERS AND REPORTS
+       --------------------------------------------------------------------- */
+
+    /** The number of listings stored. */
     public int size() {
         return listings.size();
     }
 
-    // Returns a copy of the ArrayList so the GUI can read listings without altering the original list directly
-    // Returning a new ArrayList copy protects our internal data from accidental edits outside
+    /**
+     * A copy of every listing, so the GUI cannot change the collection
+     * without going through addListing / deleteById.
+     */
     public ArrayList<Listing> getAllListings() {
-        return new ArrayList<>(listings);
+        return new ArrayList<Listing>(listings);
     }
 
-    // Formats all listings into one big string for displaying in reports or text areas
-    // called for the display all button or full marketplace summaries
-    public String displayAll() {
-        if (listings.isEmpty()) { // if the list has zero items, show a friendly message
-            return "No listings currently in the marketplace.";
-        }
-        StringBuilder sb = new StringBuilder(); // stringbuilder is faster than string concatenation in loops
-        for (int i = 0; i < listings.size(); i++) { // loop through every listing in the ArrayList
-            sb.append(listings.get(i).toString()).append(System.lineSeparator()); // puts listing line + newline onto the text
-        }
-        return sb.toString(); // convert the stringbuilder back to a standard string
+    /** The number of listings that are still Available. */
+    public int getAvailableCount() {
+        return searchByStatus(Listing.STATUS_AVAILABLE).size();
     }
 
-    // Finds a single listing by its unique ID (e.g. L001)
-    // Called when deleting or claiming an item to locate the object in memory first
-    public Listing findById(String id) {
-        if (id == null) { // guard check against null id passed in
-            return null;
+    /**
+     * Counts the listings of one type.
+     *
+     * @param type "Donation" or "Swap"
+     */
+    public int countByType(String type) {
+        if (type == null) {
+            return 0;
         }
-        for (Listing item : listings) { // standard for-each loop checking each item in the ArrayList
-            if (item.getId().equalsIgnoreCase(id.trim())) { // ignore spaces and casing when comparing IDs
-                return item; // found it, return the matching object straight away
+        String wanted = type.trim();
+        int count = 0;
+        for (Listing listing : listings) {
+            if (listing.getType().equalsIgnoreCase(wanted)) {
+                count++;
             }
         }
-        return null; // loop finished with no match, return null
+        return count;
     }
 
-    // CRUD: Delete a listing by its ID
-    // Called by BrowseListingFormGUI when the user clicks Delete Selected
-    public boolean deleteById(String id) {
-        Listing target = findById(id); // look up the item using findById first
-        if (target != null) { // if it exists, remove it from the ArrayList
-            return listings.remove(target); // remove() returns true if successfully removed from the list
+    /**
+     * Builds the text shown by the My Listings button. It calls
+     * getListingSummary() on every listing, so one loop makes both donation
+     * and swap lines without testing the type.
+     */
+    public String getMyListingsReport(String owner) {
+        ArrayList<Listing> mine = getListingsByOwner(owner);
+        if (mine.isEmpty()) {
+            return "No listings posted by '" + owner + "' yet.";
         }
-        return false; // item wasn't found, so nothing was deleted
+        StringBuilder out = new StringBuilder();
+        for (Listing listing : mine) {
+            out.append(listing.getId()).append(" - ")
+                    .append(listing.getListingSummary())
+                    .append(" - ").append(listing.getStatus())
+                    .append(System.lineSeparator());
+        }
+        return out.toString();
     }
 
-    // Claims an available listing by its ID (Feature 3 from proposal)
-    // Called by BrowseListingFormGUI when the user clicks Claim Selected
-    public boolean claimListing(String id) {
-        Listing target = findById(id); // find the item by ID first
-        if (target != null) {
-            return target.claim(); // calls the Tradable claim() method on the listing itself (turns to Claimed)
+    /** Builds the text shown by the Claim / Swap Requests button. */
+    public String getAvailableReport() {
+        ArrayList<Listing> open = searchByStatus(Listing.STATUS_AVAILABLE);
+        if (open.isEmpty()) {
+            return "Everything has been claimed already.";
         }
-        return false; // return false if the ID was not found in the list
+        StringBuilder out = new StringBuilder();
+        for (Listing listing : open) {
+            out.append(listing.getId()).append(" - ")
+                    .append(listing.getListingSummary())
+                    .append(" - owner: ").append(listing.getOwner())
+                    .append(System.lineSeparator());
+        }
+        return out.toString();
     }
 
-    // Searches for listings whose title contains a keyword (case-insensitive)
-    // Called by BrowseListingFormGUI when typing in the search bar and clicking Search
-    public ArrayList<Listing> searchByKeyword(String keyword) {
-        ArrayList<Listing> results = new ArrayList<>(); // temporary list to store all matching listings
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return results; // return empty list if search box was blank
-        }
-        String term = keyword.trim().toLowerCase(); // lowercase for case-insensitive match so "CHAIR" matches "chair"
-        for (Listing item : listings) {
-            if (item.getTitle().toLowerCase().contains(term)) { // check if title contains the search word
-                results.add(item); // match found, add to results list
-            }
-        }
-        return results; // return list of all matching items
-    }
+    /* ---------------------------------------------------------------------
+       FILE INPUT AND OUTPUT
+       --------------------------------------------------------------------- */
 
-    // Filters listings by category (e.g. Furniture, Electronics)
-    // Called by BrowseListingFormGUI when selecting from the filter dropdown
-    public ArrayList<Listing> searchByCategory(String category) {
-        ArrayList<Listing> results = new ArrayList<>(); // temporary list to hold matches
-        if (category == null || category.trim().isEmpty()) {
-            return results; // return empty if category is blank
-        }
-        String cat = category.trim();
-        for (Listing item : listings) {
-            if (item.getCategory().equalsIgnoreCase(cat)) { // exact match on category name
-                results.add(item); // add matching item to our results list
-            }
-        }
-        return results;
-    }
-
-    // Filters listings by status: "Available", "Claimed", or "Expired"
-    // Called by BrowseListingFormGUI filter dropdown to view only available or claimed items
-    public ArrayList<Listing> searchByStatus(String status) {
-        ArrayList<Listing> results = new ArrayList<>();
-        if (status == null || status.trim().isEmpty()) {
-            return results;
-        }
-        String stat = status.trim();
-        for (Listing item : listings) {
-            if (item.getStatus().equalsIgnoreCase(stat)) { // compare listing status with the requested status
-                results.add(item);
-            }
-        }
-        return results;
-    }
-
-    // Filters listings by owner name (Satisfies Feature 4: My Listings from our proposal)
-    // Called when clicking "My Listings" in MarketplaceMenuGUI so user only sees their own stuff
-    public ArrayList<Listing> searchByOwner(String owner) {
-        ArrayList<Listing> results = new ArrayList<>();
-        if (owner == null || owner.trim().isEmpty()) {
-            return results;
-        }
-        String name = owner.trim();
-        for (Listing item : listings) {
-            if (item.getOwner().equalsIgnoreCase(name)) { // checks if owner matches the entered name
-                results.add(item); // add to results
-            }
-        }
-        return results;
-    }
-
-    // 30-Day Auto-Expiry (Feature 6 from our proposal)
-    // Automatically marks available items as "Expired" if older than 30 days
-    // Called on file load, browse refresh, and stats view to keep listings current
-    public int checkAndExpireListings() {
-        int expiredCount = 0; // count how many items got expired this check
-        LocalDate today = LocalDate.now(); // get today's real date from system clock
-
-        for (Listing item : listings) {
-            // crucial check: only expire unclaimed items, leave Claimed ones as Claimed so reuse history stays intact
-            if (Listing.STATUS_AVAILABLE.equalsIgnoreCase(item.getStatus())) {
-                try {
-                    LocalDate postedDate = LocalDate.parse(item.getDatePosted()); // parse yyyy-mm-dd string into a date
-                    long daysBetween = ChronoUnit.DAYS.between(postedDate, today); // count how many days have passed
-                    if (daysBetween >= 30) { // 30 days or older means it has expired
-                        item.markExpired(); // change status on the item to Expired
-                        expiredCount++; // increase our counter
-                    }
-                } catch (Exception e) {
-                    // if date parsing fails on a damaged line, safely skip it so app doesnt crash
-                }
-            }
-        }
-        return expiredCount; // returns number of items expired
-    }
-
-    // Marketplace Statistics & Reports (Feature 5 from our proposal)
-    // Builds a formatted report showing total, available, claimed, and reuse percentage
-    // Called when clicking "Marketplace Statistics" in MarketplaceMenuGUI
-    public String getStatsReport() {
-        int total = listings.size(); // total items posted in marketplace
-        int available = 0;
-        int claimed = 0;
-        int expired = 0;
-        int donations = 0;
-        int swaps = 0;
-
-        for (Listing item : listings) { // tally each category and status across the list
-            if (Listing.STATUS_AVAILABLE.equalsIgnoreCase(item.getStatus())) {
-                available++; // count currently available
-            } else if (Listing.STATUS_CLAIMED.equalsIgnoreCase(item.getStatus())) {
-                claimed++; // count successfully claimed/reused
-            } else if (Listing.STATUS_EXPIRED.equalsIgnoreCase(item.getStatus())) {
-                expired++; // count expired items
-            }
-
-            // count listing types using polymorphic getType() method
-            if ("Donation".equalsIgnoreCase(item.getType())) {
-                donations++; // count free donations
-            } else {
-                swaps++; // count item swaps
-            }
+    /**
+     * Writes every listing to a text file, one per line.
+     *
+     * @param path where to write the file
+     * @return how many listings were written
+     * @throws IOException if the file cannot be written
+     */
+    public int saveToFile(String path) throws IOException {
+        File file = new File(path);
+        File folder = file.getParentFile();
+        if (folder != null && !folder.exists()) {
+            folder.mkdirs();
         }
 
-        // Calculate circular economy reuse rate (claimed / total * 100)
-        // casting (double) prevents integer division from rounding to 0
-        double reuseRate = (total > 0) ? ((double) claimed / total) * 100.0 : 0.0;
-
-        StringBuilder sb = new StringBuilder(); // assemble clean multi-line report for popup
-        sb.append("========================================").append(System.lineSeparator());
-        sb.append("    ECOCYCLE REUSE MARKETPLACE STATS    ").append(System.lineSeparator());
-        sb.append("========================================").append(System.lineSeparator());
-        sb.append(String.format("Total Listings Posted : %d%n", total));
-        sb.append(String.format("  - Available         : %d%n", available));
-        sb.append(String.format("  - Successfully Reused: %d%n", claimed));
-        sb.append(String.format("  - Expired (>30 days): %d%n", expired));
-        sb.append("----------------------------------------").append(System.lineSeparator());
-        sb.append(String.format("Listing Types:%n"));
-        sb.append(String.format("  - Free Donations    : %d%n", donations));
-        sb.append(String.format("  - Item Swaps        : %d%n", swaps));
-        sb.append("----------------------------------------").append(System.lineSeparator());
-        sb.append(String.format("Reuse Success Rate    : %.1f%%%n", reuseRate));
-        sb.append("========================================").append(System.lineSeparator());
-
-        return sb.toString(); // returns the finished formatted report string
-    }
-
-    // Builds a report of listings for a specific owner
-    // Called by MarketplaceMenuGUI for the My Listings popup dialog
-    public String getMyListingsReport(String ownerName) {
-        ArrayList<Listing> myListings = searchByOwner(ownerName); // get items belonging to this user
-        if (myListings.isEmpty()) { // if user has posted nothing, tell them nicely
-            return "No listings found for user: " + ownerName;
-        }
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("Listings posted by: ").append(ownerName).append(System.lineSeparator());
-        sb.append("--------------------------------------------------").append(System.lineSeparator());
-        for (Listing item : myListings) {
-            sb.append(item.toString()).append(System.lineSeparator()); // puts each of their items onto the text
-        }
-        return sb.toString();
-    }
-
-    // File I/O: Saves all listings to a text file (satisfies the 10-mark File Writing requirement)
-    // Called when clicking "Save to File" in MarketplaceMenuGUI
-    public int saveToFile(String filepath) throws IOException {
-        File file = new File(filepath);
-        File parentDir = file.getParentFile();
-        if (parentDir != null && !parentDir.exists()) { // create the "data" folder automatically if missing on disk
-            parentDir.mkdirs();
-        }
-
-        // PrintWriter wrapped in BufferedWriter for fast writing to file
-        PrintWriter writer = new PrintWriter(new BufferedWriter(new FileWriter(file)));
+        PrintWriter out = new PrintWriter(new BufferedWriter(new FileWriter(file)));
         try {
-            writer.println("# EcoCycle Marketplace Data File"); // comment line explaining the file format
-            writer.println("# Format: ID|Type|Owner|Title|Category|Condition|DatePosted|Status|SpecificDetail");
-            for (Listing item : listings) {
-                writer.println(item.toFileRecord()); // writes each listing as a pipe-separated line to disk
+            out.println("# EcoCycle marketplace - saved " + new Date());
+            out.println("# id|type|owner|title|category|condition|status|extra");
+            for (Listing listing : listings) {
+                out.println(listing.toFileRecord());
             }
         } finally {
-            writer.close(); // always close the file writer to flush data to disk and free file lock
+            out.close();
         }
-
-        return listings.size(); // returns how many records got saved
+        return listings.size();
     }
 
-    // File I/O: Reads listings back from a text file (satisfies the 10-mark File Reading requirement)
-    // Called on application startup and when clicking "Load from File" in MarketplaceMenuGUI
-    public int loadFromFile(String filepath) throws IOException {
-        File file = new File(filepath);
-        if (!file.exists()) { // guard check if file doesn't exist yet on disk
-            throw new FileNotFoundException("Marketplace file not found at: " + file.getAbsolutePath());
+    /**
+     * Replaces the collection with the listings from a file. A line that
+     * cannot be understood is skipped and the rest of the file still loads.
+     *
+     * @param path the file to read
+     * @throws FileNotFoundException if there is no file at that path
+     * @throws IOException           if the file cannot be read
+     */
+    public int loadFromFile(String path) throws IOException {
+        File file = new File(path);
+        if (!file.exists()) {
+            throw new FileNotFoundException("No file at " + file.getAbsolutePath());
         }
 
-        listings.clear(); // clear existing items before loading so we don't get duplicates stacked up
-        BufferedReader reader = new BufferedReader(new FileReader(file)); // buffered reader reads line by line
+        listings.clear();
+
+        BufferedReader in = new BufferedReader(new FileReader(file));
         try {
             String line;
-            while ((line = reader.readLine()) != null) { // read line by line until end of file is reached
-                String trimmed = line.trim();
-                if (trimmed.isEmpty() || trimmed.startsWith("#")) { // skip blank lines and comment headers
-                    continue; // jump to next line
+            while ((line = in.readLine()) != null) {
+                String text = line.trim();
+                if (text.isEmpty() || text.startsWith("#")) {
+                    continue;   // blank lines and comments are not listings
                 }
-
-                String[] parts = RecordIO.split(trimmed); // split line by "|" using our RecordIO helper
-                if (parts.length >= 9) { // must have all 9 required fields to be a valid listing
-                    String id = parts[0];
-                    String type = parts[1];
-                    String owner = parts[2];
-                    String title = parts[3];
-                    String category = parts[4];
-                    String condition = parts[5];
-                    String datePosted = parts[6];
-                    String status = parts[7];
-                    String specificDetail = parts[8];
-
-                    try {
-                        // Polymorphically rebuild either a DonationListing or a SwapListing depending on type field
-                        if ("Donation".equalsIgnoreCase(type)) {
-                            listings.add(new DonationListing(id, owner, title, category,
-                                    condition, datePosted, status, specificDetail));
-                        } else if ("Swap".equalsIgnoreCase(type)) {
-                            listings.add(new SwapListing(id, owner, title, category,
-                                    condition, datePosted, status, specificDetail));
-                        }
-                    } catch (IllegalArgumentException e) {
-                        // damaged data on one line is skipped safely without crashing the whole load
-                    }
+                Listing listing = Listing.fromFileRecord(text);
+                if (listing != null) {
+                    listings.add(listing);
                 }
             }
         } finally {
-            reader.close(); // always close the file reader
+            in.close();
         }
-
-        // Run the 30-day auto-expiry rule immediately after loading so outdated listings update right away
-        checkAndExpireListings();
-
-        return listings.size(); // return count of how many items loaded
-    }
-
-    // Loads realistic sample data for demo purposes if no saved file exists yet
-    // Ensures screens and lists are never empty during presentation
-    public void loadSampleData() {
-        listings.clear(); // start fresh
-        listings.add(new DonationListing("Peter", "Wooden Desk Chair", "Furniture",
-                "Good", "2026-11-10", "Dublin 2 - Grand Canal"));
-        listings.add(new SwapListing("Sarah", "Toaster 4-Slice", "Electronics",
-                "Like New", "2026-11-15", "Kettle or Blender"));
-        listings.add(new DonationListing("Mark", "A-Level Maths Textbook", "Books",
-                "Fair", "2026-10-10", "Dundrum")); // Posted >30 days ago, will test the expiry rule!
-        listings.add(new SwapListing("Emma", "Mountain Bike Helmet", "Sports",
-                "Good", "2026-11-18", "Bike Lock"));
-
-        // Run expiry check on sample data so Mark's textbook becomes Expired immediately
-        checkAndExpireListings();
+        return listings.size();
     }
 }

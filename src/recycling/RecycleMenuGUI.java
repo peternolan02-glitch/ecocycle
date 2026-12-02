@@ -1,6 +1,6 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - individual section (Section A)
+ * Checkpoint 3 - working section
  *
  * Author  : Jamie Stackpoole (25130340)
  * Package : recycling  (Section A)
@@ -22,6 +22,7 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import ecocycle.AppTheme;
+import ecocycle.MainMenuGUI;
 import java.awt.FlowLayout;
 import javax.swing.DefaultListModel;
 import javax.swing.JCheckBox;
@@ -30,7 +31,6 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 import javax.swing.ListSelectionModel;
 import java.util.ArrayList;
 
@@ -90,8 +90,11 @@ public class RecycleMenuGUI extends JFrame {
 
         getContentPane().add(buttonPanel, BorderLayout.CENTER);
 
-        JButton backButton = AppTheme.createButton("Exit");
-        backButton.addActionListener(e -> dispose());
+        JButton backButton = AppTheme.createButton("< Back to Main Menu");
+        backButton.addActionListener(e -> {
+            new MainMenuGUI().setVisible(true);
+            dispose();
+        });
         JPanel bottom = new JPanel();
         bottom.setBackground(AppTheme.PANEL_BG);
         bottom.add(backButton);
@@ -502,21 +505,5 @@ class WasteSearchFormGUI extends JFrame {
             listModel.addElement("(nothing to show)");
         }
         captionLabel.setText(caption);
-    }
-}
-
-// WasteTrackerApp - package-private launcher: all it does is open the section menu.
-/**
- * The entry point of this project. Opens the Section A menu.
- */
-class WasteTrackerApp {
-
-    /**
-     * Starts the program on Swing's Event Dispatch Thread.
-     *
-     * @param args not used
-     */
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new RecycleMenuGUI().setVisible(true));
     }
 }

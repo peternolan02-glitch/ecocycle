@@ -1,22 +1,23 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - Shared Interface
  *
- * Author  : Peter Nolan(24338893)
- * Package : ecocycle
- * Purpose : Defines the listings for any item that can be traded or claimed
- *           in the circular reuse marketplace.
+ * Author  : Peter Nolan (24338893)
+ * Package : ecocycle  (shared helper)
+ * Purpose : A shared contract for anything on the marketplace that another
+ *           user can take off the board. Both listing types implement it, so
+ *           the manager can claim either one without knowing which it holds.
  */
-package ecocycle; //This will declare that the tradble will liv in the ecocycle Package. Becasue is is shared core package not just for marketplace. This will allow any class in the project to access it !
+package ecocycle;
 
+/**
+ * Anything that can be claimed by another user.
+ */
+public interface Tradable {
 
-// the interface for reusable items in the marketm
-// making claiming capability and summary descriptions possible.
-public interface Tradable { //The interface tag is abstract so its code isnt used it will just declare a list of methods that any class can apply
-
-   
-    boolean claim(); // attempts to claim or resver a specific item, it will return true if the item is successfully claimed flase outside of that
-
-
-    String getListingSummary(); // returns the desc of the listing or the donation
+    /**
+     * Marks this item as taken.
+     *
+     * @return true if the claim succeeded, false if it was already claimed
+     */
+    boolean claim();
 }

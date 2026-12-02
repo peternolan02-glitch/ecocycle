@@ -1,6 +1,6 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - individual section (Section A)
+ * Checkpoint 3 - working section
  *
  * Author  : Jamie Stackpoole (25130340)
  * Package : recycling  (Section A)

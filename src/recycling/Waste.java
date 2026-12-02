@@ -1,13 +1,13 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - individual section (Section A)
+ * Checkpoint 3 - working section
  *
  * Author  : Jamie Stackpoole (25130340)
  * Package : recycling  (Section A)
  * Purpose : The whole waste family in one file - the abstract parent first,
  *           then its two kinds. Only the parent is public; the subclasses
  *           below are package-private because nothing outside this package
- *           ever builds them.
+ *           ever builds them. That is how our file count stays small.
  */
 package recycling;
 
@@ -218,5 +218,174 @@ public abstract class Waste implements ImpactCalculable {
                one catch covers both. */
             return null;
         }
+    }
+}
+
+// RecyclableWaste - package-private: kept in the same file as its parent above.
+/**
+ * A recyclable waste entry.
+ */
+class RecyclableWaste extends Waste {
+
+    /** What the item is made of, e.g. "Glass". */
+    private final String material;
+
+    /** True if the user rinsed it before binning it. */
+    private final boolean clean;
+
+    /**
+     * Builds a recyclable entry with an automatically generated id.
+     *
+     * @param description what the item was
+     * @param material    what it is made of
+     * @param weightKg    weight in kilograms
+     * @param date        day it was logged, yyyy-mm-dd
+     * @param clean       whether it has been cleaned
+     * @throws IllegalArgumentException if any value is invalid
+     */
+    public RecyclableWaste(String description, String material,
+                           double weightKg, String date, boolean clean) {
+        this(null, description, material, weightKg, date, clean);
+    }
+
+    /**
+     * Builds a recyclable entry from a known id, used when loading a file.
+     *
+     * @param id          the id from the file, or null to generate a new one
+     * @param description what the item was
+     * @param material    what it is made of
+     * @param weightKg    weight in kilograms
+     * @param date        day it was logged, yyyy-mm-dd
+     * @param clean       whether it has been cleaned
+     */
+    RecyclableWaste(String id, String description, String material,
+                    double weightKg, String date, boolean clean) {
+        super(id, description, weightKg, date);
+        if (material == null || material.trim().isEmpty()) {
+            throw new IllegalArgumentException("Material cannot be blank.");
+        }
+        this.material = material.trim();
+        this.clean = clean;
+    }
+
+    /** What the item is made of. */
+    public String getMaterial() {
+        return material;
+    }
+
+    /** Whether the item was cleaned first. */
+    public boolean isClean() {
+        return clean;
+    }
+
+    /** Called "Recyclable" everywhere in the app and the file. */
+    @Override
+    public String getType() {
+        return "Recyclable";
+    }
+
+    /** Dirty items have to be rinsed first, so the advice changes. */
+    @Override
+    public String getDisposalAdvice() {
+        if (!clean) {
+            return "Rinse the " + material.toLowerCase()
+                    + " first, then put it in the glass or plastics bin.";
+        }
+        return "Clean " + material.toLowerCase()
+                + " can go straight into your recycling bin.";
+    }
+
+    /** Recycling avoids about 0.50 kg CO2e per kg of waste. */
+    @Override
+    public double calculateImpact() {
+        return getWeightKg() * 0.50;
+    }
+
+    /** Adds the two fields only a recyclable entry has. */
+    @Override
+    public String toFileRecord() {
+        return super.toFileRecord()
+                + RecordIO.SEPARATOR + material
+                + RecordIO.SEPARATOR + clean;
+    }
+}
+
+// OrganicWaste - package-private: kept in the same file as its parent above.
+/**
+ * An organic (food or garden) waste entry.
+ */
+class OrganicWaste extends Waste {
+
+    /** True if the item can be composted at home. */
+    private final boolean compostable;
+
+    /**
+     * Builds an organic entry with an automatically generated id.
+     *
+     * @param description what the item was
+     * @param weightKg    weight in kilograms
+     * @param date        day it was logged, yyyy-mm-dd
+     * @param compostable whether it can be composted
+     * @throws IllegalArgumentException if any value is invalid
+     */
+    public OrganicWaste(String description, double weightKg,
+                        String date, boolean compostable) {
+        this(null, description, weightKg, date, compostable);
+    }
+
+    /**
+     * Builds an organic entry from a known id, used when loading a file.
+     *
+     * @param id          the id from the file, or null to generate a new one
+     * @param description what the item was
+     * @param weightKg    weight in kilograms
+     * @param date        day it was logged, yyyy-mm-dd
+     * @param compostable whether it can be composted
+     */
+    OrganicWaste(String id, String description, double weightKg,
+                 String date, boolean compostable) {
+        super(id, description, weightKg, date);
+        this.compostable = compostable;
+    }
+
+    /** Whether the item can be composted. */
+    public boolean isCompostable() {
+        return compostable;
+    }
+
+    /** Called "Organic" everywhere in the app and the file. */
+    @Override
+    public String getType() {
+        return "Organic";
+    }
+
+    /** Sends the user to the compost heap or to the green waste centre. */
+    @Override
+    public String getDisposalAdvice() {
+        if (compostable) {
+            return firstLetterUpperCase()
+                    + " can go on your home compost heap and will rot down "
+                    + "into useful soil.";
+        }
+        return firstLetterUpperCase()
+                + " cannot be composted - take it to the green waste centre.";
+    }
+
+    /** Composting avoids about 0.30 kg CO2e per kg. */
+    @Override
+    public double calculateImpact() {
+        return getWeightKg() * 0.30;
+    }
+
+    /** The description with its first letter upper cased, for the advice. */
+    private String firstLetterUpperCase() {
+        String text = getDescription();
+        return text.substring(0, 1).toUpperCase() + text.substring(1);
+    }
+
+    /** Adds the one field only an organic entry has. */
+    @Override
+    public String toFileRecord() {
+        return super.toFileRecord() + RecordIO.SEPARATOR + compostable;
     }
 }

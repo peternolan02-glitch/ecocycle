@@ -1,13 +1,19 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - Main Menu & Launcher
+ * Checkpoint 2 - GUI prototype
  *
- * Author  : Jamie Stackpoole / 25130340
- * Author  : Peter Nolan / 24338893
- * Package : ecocycle
- * Purpose : The main landing screen and the EcoCycleApp launcher that opens it.
+ * Author  : Jamie Stackpoole (25130340)   (main menu)
+ * Author  : Peter Nolan (24338893)   (EcoCycleApp launcher is in EcoCycleApp.java)
+ * Purpose : The main menu plus the tiny launcher that opens it. They share a
+ *           file because the launcher's whole job is to show this screen.
+ *
+ * NOTE ON OUR FILE LAYOUT
+ *   We keep the number of files small on purpose (14 files for the whole
+ *   project). Java allows only one public class per file, so classes that
+ *   belong together share a file - the extra classes are package-private,
+ *   because nothing outside their own package ever uses them.
  */
-package ecocycle; // shared package for the main menu and launcher
+package ecocycle;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -17,31 +23,47 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 import footprint.FootprintMenuGUI;
+import footprint.FootprintManager;
+import marketplace.MarketplaceManager;
 import marketplace.MarketplaceMenuGUI;
 import recycling.RecycleMenuGUI;
+import recycling.WasteManager;
 
-// Main landing menu screen that opens each section of the app
+/**
+ * The landing screen. Opens the section menu of whichever button is pressed.
+ *
+ * <p>The three managers are static so there is exactly one of each while the
+ * application runs. If they were normal fields, going back to the main menu
+ * would create fresh empty managers and the user's data would disappear.</p>
+ */
 public class MainMenuGUI extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
-    // Builds and lays out the main menu window
+    /** Section A data, alive for the whole application run. */
+    private static final WasteManager WASTE_MANAGER = new WasteManager();
+
+    /** Section B data, alive for the whole application run. */
+    private static final FootprintManager FOOTPRINT_MANAGER = new FootprintManager();
+
+    /** Section C data, alive for the whole application run. */
+    private static final MarketplaceManager MARKET_MANAGER = new MarketplaceManager();
+
+    /** Builds the main menu window. */
     public MainMenuGUI() {
         super("EcoCycle - Main Menu");
         setSize(560, 470);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null); // centres the window on screen
+        setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
 
-        // Top header banner
         getContentPane().add(
                 AppTheme.createHeader("EcoCycle",
                         "Waste less. Measure your impact. Reuse what you have. - SDG 12"),
                 BorderLayout.NORTH);
 
-        // Four main buttons stacked in a single column
+        /* The three section buttons plus Exit, stacked in a column. */
         JPanel buttonPanel = new JPanel(new GridLayout(4, 1, 8, 8));
         buttonPanel.setBackground(AppTheme.PANEL_BG);
         buttonPanel.setBorder(BorderFactory.createEmptyBorder(20, 70, 20, 70));
@@ -51,11 +73,13 @@ public class MainMenuGUI extends JFrame {
         JButton marketButton = AppTheme.createButton("3. Reuse Marketplace");
         JButton exitButton = AppTheme.createButton("Exit");
 
-        // Open Section A (Jamie), Section B (Valentin), or Section C (Peter)
-        recyclingButton.addActionListener(e -> openSection(new RecycleMenuGUI()));
-        footprintButton.addActionListener(e -> openSection(new FootprintMenuGUI()));
-        marketButton.addActionListener(e -> openSection(new MarketplaceMenuGUI()));
-        exitButton.addActionListener(e -> dispose()); // closes the app
+        recyclingButton.addActionListener(e ->
+                openSection(new RecycleMenuGUI(WASTE_MANAGER)));
+        footprintButton.addActionListener(e ->
+                openSection(new FootprintMenuGUI(FOOTPRINT_MANAGER)));
+        marketButton.addActionListener(e ->
+                openSection(new MarketplaceMenuGUI(MARKET_MANAGER)));
+        exitButton.addActionListener(e -> dispose());
 
         buttonPanel.add(recyclingButton);
         buttonPanel.add(footprintButton);
@@ -64,25 +88,22 @@ public class MainMenuGUI extends JFrame {
 
         getContentPane().add(buttonPanel, BorderLayout.CENTER);
 
-        // Footer text at the bottom
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER));
         footer.setBackground(AppTheme.PANEL_BG);
-        footer.add(new JLabel("Prototype - Checkpoint 3 - SDG 12"));
+        footer.add(new JLabel("Final Submission - SDG 12"));
         getContentPane().add(footer, BorderLayout.SOUTH);
     }
 
-    // Opens the chosen section window and closes this one so only one window is open at a time
+    /**
+     * Opens another screen and closes this one, so only one window is on
+     * screen at a time.
+     *
+     * @param nextScreen the window to show
+     */
     private void openSection(JFrame nextScreen) {
         nextScreen.setVisible(true);
         dispose();
     }
 }
 
-// Entry point class that starts the application (matches main.class in project.properties)
-class EcoCycleApp {
 
-    // Starts the app on Swing's Event Dispatch Thread (the safe thread for Swing UI)
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new MainMenuGUI().setVisible(true));
-    }
-}

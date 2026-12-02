@@ -1,14 +1,16 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - Shared UI Theme
+ * Checkpoint 2 - GUI prototype
  *
- * Package : ecocycle
- * Purpose : Shared colours, fonts, and helper methods so every screen looks consistent.
+ * Author  : Jamie Stackpoole (25130340)
+ * Purpose : One shared look-and-feel so all three sections look the same.
+ *           Every screen builds its buttons, headers and forms through the
+ *           methods below, so restyling the app means editing this one file.
+ *           No business logic lives here - this class only styles components.
  */
-package ecocycle; // shared package so all 3 sections use the same styling
+package ecocycle;
 
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.GridLayout;
@@ -21,43 +23,56 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
-// Shared styling helper class for all screens in EcoCycle (final so it cannot be subclassed)
+/**
+ * Shared styling helpers for every EcoCycle screen.
+ */
 public final class AppTheme {
 
-    // Light background colour used on every window and panel
+    /* The background colour used by every screen. */
     public static final Color PANEL_BG = new Color(0xF2, 0xF7, 0xFB);
 
-    // Main dark accent colour for headers and buttons
-    private static final Color THEME_GREEN = new Color(0x0B, 0x53, 0x94);
+    /* Colours and fonts are private: screens get them through the methods
+       below instead of using raw values, so nothing can drift out of sync. */
+    private static final Color GREEN_DARK = new Color(0x0B, 0x53, 0x94);
     private static final Color WHITE = Color.WHITE;
-
-    // Shared fonts for titles, subtitles, and buttons
     private static final Font TITLE_FONT = new Font("SansSerif", Font.BOLD, 20);
     private static final Font SUBTITLE_FONT = new Font("SansSerif", Font.PLAIN, 13);
     private static final Font BUTTON_FONT = new Font("SansSerif", Font.BOLD, 14);
 
+    /** Only static helpers here, so there is no reason to create one. */
     private AppTheme() {
-        // private constructor so nobody creates an AppTheme object - all methods here are static
     }
 
-    // Creates a styled button so every button in the app looks the same
+    /**
+     * Creates a button that matches the rest of the application.
+     *
+     * @param text the text shown on the button
+     * @return a styled, clickable button
+     */
     public static JButton createButton(String text) {
         JButton button = new JButton(text);
         button.setFont(BUTTON_FONT);
         button.setBackground(WHITE);
-        button.setForeground(THEME_GREEN);
-        button.setFocusPainted(false); // removes the dotted focus box around the text
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); // hand pointer on hover
+        button.setForeground(GREEN_DARK);
+        button.setFocusPainted(false);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(THEME_GREEN, 2),
-                BorderFactory.createEmptyBorder(10, 18, 10, 18))); // border + inner padding
+                BorderFactory.createLineBorder(GREEN_DARK, 2),
+                BorderFactory.createEmptyBorder(10, 18, 10, 18)));
         return button;
     }
 
-    // Creates the coloured header banner at the top of a screen with a title and subtitle
+    /**
+     * Creates the coloured header bar at the top of every screen, so the user
+     * always knows which screen they are on.
+     *
+     * @param title    the screen title
+     * @param subtitle a one line description of the screen
+     * @return a panel ready to be added with BorderLayout.NORTH
+     */
     public static JPanel createHeader(String title, String subtitle) {
         JPanel header = new JPanel(new GridLayout(2, 1));
-        header.setBackground(THEME_GREEN);
+        header.setBackground(GREEN_DARK);
 
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(TITLE_FONT);
@@ -74,7 +89,16 @@ public final class AppTheme {
         return header;
     }
 
-    // Creates a neat 2-column panel for forms (labels on the left, inputs on the right)
+    /**
+     * Builds an empty form panel for the input screens.
+     *
+     * <p>The panel is a two column grid: labels on the left, input fields on
+     * the right. Each {@link #addFormRow(JPanel, String, JComponent)} call
+     * adds the next row, so a form reads as a plain list of rows - no
+     * layout mathematics needed.</p>
+     *
+     * @return an empty form panel ready for addFormRow calls
+     */
     public static JPanel formPanel() {
         JPanel form = new JPanel(new GridLayout(0, 2, 8, 6));
         form.setBackground(PANEL_BG);
@@ -82,17 +106,30 @@ public final class AppTheme {
         return form;
     }
 
-    // Adds one label + input field row into a form panel
+    /**
+     * Adds one "label + input" row to a panel from {@link #formPanel()}.
+     *
+     * @param form      the panel to add the row to
+     * @param label     the text shown on the left
+     * @param component the input field shown on the right
+     */
     public static void addFormRow(JPanel form, String label, JComponent component) {
         form.add(new JLabel(label));
         form.add(component);
     }
 
-    // Opens a scrollable popup window to display longer text reports (like stats or listings)
-    public static void showReport(Component parent, String title, String text) {
+    /**
+     * Shows a longer report in a scrollable box. All three sections use this
+     * for reports that are too long for a plain message box.
+     *
+     * @param parent the window the box should appear over
+     * @param title  the title of the box
+     * @param text   the report itself
+     */
+    public static void showReport(java.awt.Component parent, String title, String text) {
         JTextArea area = new JTextArea(text, 18, 48);
-        area.setEditable(false); // read-only so the user cannot edit the report text
-        area.setFont(new Font("Monospaced", Font.PLAIN, 12)); // monospaced font keeps columns lined up
+        area.setEditable(false);
+        area.setFont(new Font("Monospaced", Font.PLAIN, 12));
         JOptionPane.showMessageDialog(parent, new JScrollPane(area), title,
                 JOptionPane.INFORMATION_MESSAGE);
     }

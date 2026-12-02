@@ -1,193 +1,363 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 3 - Section C (Reuse Marketplace)
+ * Checkpoint 3 - working section
  *
  * Author  : Peter Nolan (24338893)
- * Package : marketplace
- * Purpose : Abstract base class representing an item listed in the marketplace.
- *           Stores core details and implements the Tradable interface.
+ * Package : marketplace  (Section C)
+ * Purpose : The whole listing family in one file - the abstract parent
+ *           first, then its two kinds. Only the parent is public; the
+ *           subclasses below are package-private because nothing outside
+ *           this package ever builds them. That is how our file count stays
+ *           small.
  */
-package marketplace; //places this insdie the marketplace section or package
+package marketplace;
 
-import ecocycle.RecordIO; //this will import the RecordIO and Tradeable we made in ecocycle for the interface and the Record helper
+import ecocycle.RecordIO;
 import ecocycle.Tradable;
 
-//its Abstract so it will function like a blueprint (No  new listing(...)) it must be a donation listing or a swap listing
-public abstract class Listing implements Tradable { //it implements tradable because it promises that listing will provide claim() abd getlistingsummary()
+/**
+ * Abstract base class for an item offered for reuse.
+ */
+public abstract class Listing implements Tradable {
 
-    // Status constants for the listings and there lifecycles
-    public static final String STATUS_AVAILABLE = "Available"; 
+    /** Available means somebody can still take it. */
+    public static final String STATUS_AVAILABLE = "Available";
+
+    /** Claimed means somebody has already taken it. */
     public static final String STATUS_CLAIMED = "Claimed";
-    public static final String STATUS_EXPIRED = "Expired";
 
-    // Data members (encapsulated) these are listing specific (final) so once its created they dont change (constants)
+    /** Unique id, e.g. L001. */
     private final String id;
-    private final String owner;
-    private final String title;
-    private final String category;
-    private final String condition;
-    private final String datePosted; // Format: yyyy-mm-dd
-    private String status; // we leave this one as not final as the status of the listing can change avaliable  to claimed or expired (var)
 
-    // Static counter used to automatically assign unique IDs (e.g. 1,2,3)
-    // this is shared by all listings (shared variable)
+    /** Name of the person offering the item. */
+    private final String owner;
+
+    /** Name of the item. */
+    private final String title;
+
+    /** Category the item sits in. */
+    private final String category;
+
+    /** Condition of the item. */
+    private final String condition;
+
+    /** Either Available or Claimed. */
+    private String status;
+
+    /** Running number used to build the ids. */
     private static int idCounter = 1;
 
-    // this is the short  constructor for new listings it gets called by PostlistingFormGui in MarketplaceMenuGui as it fills these 5 specific fields
-    public Listing(String owner, String title, String category, String condition, String datePosted) {
-        this(generateNextId(), owner, title, category, condition, datePosted, STATUS_AVAILABLE); //this will call the full constructor passing in fresh id and setting to avaliable by default
+    /**
+     * Builds a listing with an automatically generated id.
+     *
+     * @throws IllegalArgumentException if owner, title, category or condition is blank
+     */
+    protected Listing(String owner, String title, String category, String condition) {
+        this(null, owner, title, category, condition, STATUS_AVAILABLE);
     }
 
-    //this is the full constructor for adding the id and and status
-    // it has if checks for making sure fields are filled in properly or throwing back errors
-    public Listing(String id, String owner, String title, String category,
-                   String condition, String datePosted, String status) {
-
-        // Basic checks using standard string checks
-        if (owner == null || owner.trim().isEmpty()) {
-            throw new IllegalArgumentException("Owner name cannot be empty.");
+    /**
+     * Rebuilds a listing read from the text file, so it keeps the id and the
+     * status it had before the application was closed.
+     *
+     * @param id     the id from the file, or null to generate a new one
+     * @param status Available or Claimed
+     * @throws IllegalArgumentException if owner, title, category or condition is blank
+     */
+    Listing(String id, String owner, String title, String category,
+            String condition, String status) {
+        if (isBlank(owner)) {
+            throw new IllegalArgumentException("Owner cannot be blank.");
         }
-        if (title == null || title.trim().isEmpty()) {
-            throw new IllegalArgumentException("Item title cannot be empty.");
+        if (isBlank(title)) {
+            throw new IllegalArgumentException("Item title cannot be blank.");
         }
-        if (category == null || category.trim().isEmpty()) {
-            throw new IllegalArgumentException("Category cannot be empty.");
+        if (isBlank(category)) {
+            throw new IllegalArgumentException("Category cannot be blank.");
         }
-        if (condition == null || condition.trim().isEmpty()) {
-            throw new IllegalArgumentException("Condition cannot be empty.");
+        if (isBlank(condition)) {
+            throw new IllegalArgumentException("Condition cannot be blank.");
         }
-        if (datePosted == null || !isValidDate(datePosted)) {
-            throw new IllegalArgumentException("Date must be in yyyy-mm-dd format.");
+        if (id == null || id.trim().isEmpty()) {
+            this.id = String.format("L%03d", idCounter++);
+        } else {
+            this.id = id.trim();
+            moveCounterPast(this.id);
         }
-        
-        //clean value storage with trimming for leading or trailing spaces
-        this.id = id;
         this.owner = owner.trim();
         this.title = title.trim();
         this.category = category.trim();
         this.condition = condition.trim();
-        this.datePosted = datePosted.trim();
-
-        // This checks the status and only accepts claimed or expired anything else will default to avaliable
+        /* Only trust a status we recognise; anything else starts as Available. */
         if (STATUS_CLAIMED.equalsIgnoreCase(status)) {
             this.status = STATUS_CLAIMED;
-        } else if (STATUS_EXPIRED.equalsIgnoreCase(status)) {
-            this.status = STATUS_EXPIRED;
         } else {
             this.status = STATUS_AVAILABLE;
         }
-
-        // This will progress the previously defined counter by 1
-        updateIdCounter(id);
     }
 
-    // this will format the id counter  with a leading "00" so 1 becomes L001 and 2 becomes L002 
-    // this will help witj clean sorting and for item removal
-    private static String generateNextId() {
-        return String.format("L%03d", idCounter++);
-    }
-
-    // This will allow the system to read the counter from the existing file so for example if you upload l003 and close the app the next day it wont start from L001 it will start from L004
-    private static void updateIdCounter(String existingId) {
-        if (existingId != null && existingId.startsWith("L")) { //this will make sure before anything goes ahead the existingId is not null and begins with a "L"
-            try { // this will not run if the character after L arent digits. Prevents crashing
-                int num = Integer.parseInt(existingId.substring(1)); // Parse the "001" so it appears as a real hole number "5",then cut the "L" off (substring(1))
-                if (num >= idCounter) { // this makes sure the idcounter is always 1 higher than the biggest id in the file
-                    idCounter = num + 1; //if 5 is bigger than or equal to idCounter we bump id counter up to 6 (5+1).
-                }
-            } catch (NumberFormatException e) { 
-                //This just stops updateIdCounter if it cant parse the id it leaves the counter as it was and prevents crashes
-                // the follow on is the MarkeplaceManager catching IllegalArgumentException and preventing faulty lines from being in 
+    /**
+     * Moves the id counter past an id just read from a file, so a new listing
+     * can never be given an id that is already in the file.
+     */
+    private static void moveCounterPast(String id) {
+        String digits = id.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) {
+            return;
+        }
+        try {
+            int number = Integer.parseInt(digits);
+            if (number >= idCounter) {
+                idCounter = number + 1;
             }
+        } catch (NumberFormatException ex) {
+            // an id we cannot read as a number is simply left alone
         }
     }
 
-    // Date checker
-    private static boolean isValidDate(String dateStr) { // this will return a true or false for checking the date
-        String trimmed = dateStr.trim(); //removes accidental white space if in front or behind the the date string (dateStr)
-        if (trimmed.length() != 10) { // a valid date has 10 characters 4-2-2 (- = +1)
-            return false;
-        }
-        
-        if (trimmed.charAt(4) != '-' || trimmed.charAt(7) != '-') { //checks for dashes at specific postions (4 is the 5th character, 7 is the 8th character)
-            return false; 
-        }
-        // Verify other characters are digits
-        for (int i = 0; i < trimmed.length(); i++) { //this loop checls all characters in the string from 0-9 (all 10 characters)
-            if (i == 4 || i == 7) { //this will skip the dashes so when "i" hits 4 or 7 it will just continue regardless the result
-                continue;
-            }
-            if (!Character.isDigit(trimmed.charAt(i))) { //! = NOT so if a character is NOT a digit in the year month and date positions return false 
-                return false;
-            }
-        }
-        return true; // if the date got past all above checks return true !
+    /** True if the text is null, empty or only spaces. */
+    private static boolean isBlank(String text) {
+        return text == null || text.trim().isEmpty();
     }
 
-    // Tradable Interface method : boolean claim()
-    // Will allow user to claim an item
-    @Override // compiler checks to ensure this matches the tradable interface method exactly
-    public boolean claim() { //public to be accesible by market place manager
-        if (STATUS_AVAILABLE.equalsIgnoreCase(this.status)) { //this will check and item for currenlty avaliable (ignoring cases)
-            this.status = STATUS_CLAIMED; //updates the status variable from available to claimed
-            return true;
-        }
-        return false; //if the if conditon was false so (claimed or expired) will return false
-    }
-
-    //Status & Expiry Operations
-    public void markExpired() { //void as is it wont return a value is called in marketplace manager
-        if (STATUS_AVAILABLE.equalsIgnoreCase(this.status)) { //checks to make sure that if its avaliable so not claimed then will change to expired
-            this.status = STATUS_EXPIRED;
-        }
-    }
-
-    //Abstract Methods to be implemented by Subclasses
-    public abstract String getType();
-    public abstract String getSpecificDetail();
-
-    //Getters and Setters
+    /** The unique id, e.g. L001. */
     public String getId() {
         return id;
     }
 
+    /** Who is offering the item. */
     public String getOwner() {
         return owner;
     }
 
+    /** The name of the item. */
     public String getTitle() {
         return title;
     }
 
+    /** The category of the item. */
     public String getCategory() {
         return category;
     }
 
+    /** The condition of the item. */
     public String getCondition() {
         return condition;
     }
 
-    public String getDatePosted() {
-        return datePosted;
-    }
-
+    /** Either "Available" or "Claimed". */
     public String getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
-        this.status = status;
+    /** True while nobody has claimed the item. */
+    public boolean isAvailable() {
+        return STATUS_AVAILABLE.equals(status);
     }
 
-    //Formats the listing as a single line for display in lists.
+    /**
+     * Marks this listing as taken - the Tradable method. The check lives in
+     * the parent so an item can only be claimed once, whichever kind it is.
+     *
+     * @return true if the claim worked, false if it was already claimed
+     */
+    @Override
+    public boolean claim() {
+        if (!isAvailable()) {
+            return false;
+        }
+        status = STATUS_CLAIMED;
+        return true;
+    }
+
+    /**
+     * Puts the item back on the market.
+     *
+     * @return true only if the listing was Claimed
+     */
+    public boolean release() {
+        if (!STATUS_CLAIMED.equals(status)) {
+            return false;
+        }
+        status = STATUS_AVAILABLE;
+        return true;
+    }
+
+    /**
+     * Which kind of listing this is, e.g. "Donation". Each subclass answers
+     * for itself - that is polymorphism.
+     */
+    public abstract String getType();
+
+    /** One line describing the donation or swap terms, unique per subclass. */
+    public abstract String getListingSummary();
+
+    /** One readable line for the JList in the GUI. */
     @Override
     public String toString() {
-        return String.format("[%s] %s (%s) - %s | Posted: %s by %s [%s]",
-                id, title, category, condition, datePosted, owner, status);
+        return String.format("%s - %s - %s - %s - %s - %s",
+                id, title, category, condition, getType(), status);
     }
 
-    //Formats the common fields for saving into a text file using pipe delimiter.
+    /** Puts the id counter back to 1 so each demo run starts at L001. */
+    public static void resetIdCounter() {
+        idCounter = 1;
+    }
+
+    /**
+     * One line for the text file: the fields every listing shares, which
+     * each subclass extends with its own extra fields.
+     */
     public String toFileRecord() {
-        return RecordIO.join(id, getType(), owner, title, category, condition, datePosted, status);
+        return RecordIO.join(id, getType(), owner, title, category,
+                condition, status);
+    }
+
+    /**
+     * Rebuilds a listing from one file line; null means the line is damaged,
+     * so the manager counts it and carries on with the rest of the file.
+     *
+     * @param line one line read from the file
+     * @return the listing, or null if it cannot be understood
+     */
+    public static Listing fromFileRecord(String line) {
+        String[] parts = RecordIO.split(line);
+        if (parts.length < 7) {
+            return null;
+        }
+        try {
+            if ("Donation".equalsIgnoreCase(parts[1]) && parts.length >= 8) {
+                return new DonationListing(parts[0], parts[2], parts[3],
+                        parts[4], parts[5], parts[6], parts[7]);
+            }
+            if ("Swap".equalsIgnoreCase(parts[1]) && parts.length >= 8) {
+                return new SwapListing(parts[0], parts[2], parts[3], parts[4],
+                        parts[5], parts[6], parts[7]);
+            }
+            return null;
+        } catch (IllegalArgumentException ex) {
+            /* a blank required field in the file - treat the line as damaged */
+            return null;
+        }
+    }
+}
+
+// DonationListing - package-private: kept in the same file as its parent above.
+/**
+ * A donation listing: an item given away for free.
+ */
+class DonationListing extends Listing {
+
+    /** The area the owner is willing to drop the item off in. */
+    private final String pickupArea;
+
+    /**
+     * Builds a donation listing with an automatically generated id.
+     *
+     * @throws IllegalArgumentException if the pickup area is blank
+     */
+    public DonationListing(String owner, String title, String category,
+                           String condition, String pickupArea) {
+        this(null, owner, title, category, condition, Listing.STATUS_AVAILABLE,
+                pickupArea);
+    }
+
+    /**
+     * Rebuilds a donation listing read from the text file.
+     *
+     * @throws IllegalArgumentException if the pickup area is blank
+     */
+    DonationListing(String id, String owner, String title, String category,
+                    String condition, String status, String pickupArea) {
+        super(id, owner, title, category, condition, status);
+        if (pickupArea == null || pickupArea.trim().isEmpty()) {
+            throw new IllegalArgumentException("Pickup area cannot be blank.");
+        }
+        this.pickupArea = pickupArea.trim();
+    }
+
+    /** Where the owner can drop the item off. */
+    public String getPickupArea() {
+        return pickupArea;
+    }
+
+    /** Called "Donation" everywhere in the app and the file. */
+    @Override
+    public String getType() {
+        return "Donation";
+    }
+
+    /** A donation is free, so the summary just repeats the pickup area. */
+    @Override
+    public String getListingSummary() {
+        return getTitle() + " - free to collect from " + pickupArea
+                + " (" + getCondition().toLowerCase() + ")";
+    }
+
+    /** Adds the pickup area, the one field only a donation has. */
+    @Override
+    public String toFileRecord() {
+        return super.toFileRecord()
+                + RecordIO.SEPARATOR + pickupArea;
+    }
+}
+
+// SwapListing - package-private: kept in the same file as its parent above.
+/**
+ * A swap listing: an item offered in exchange for something else.
+ */
+class SwapListing extends Listing {
+
+    /** What the owner would accept in exchange. */
+    private final String wantedInReturn;
+
+    /**
+     * Builds a swap listing with an automatically generated id.
+     *
+     * @throws IllegalArgumentException if the wanted field is blank
+     */
+    public SwapListing(String owner, String title, String category,
+                       String condition, String wantedInReturn) {
+        this(null, owner, title, category, condition, Listing.STATUS_AVAILABLE,
+                wantedInReturn);
+    }
+
+    /**
+     * Rebuilds a swap listing read from the text file.
+     *
+     * @throws IllegalArgumentException if the wanted field is blank
+     */
+    SwapListing(String id, String owner, String title, String category,
+                String condition, String status, String wantedInReturn) {
+        super(id, owner, title, category, condition, status);
+        if (wantedInReturn == null || wantedInReturn.trim().isEmpty()) {
+            throw new IllegalArgumentException("Wanted in return cannot be blank.");
+        }
+        this.wantedInReturn = wantedInReturn.trim();
+    }
+
+    /** What the owner would accept in exchange. */
+    public String getWantedInReturn() {
+        return wantedInReturn;
+    }
+
+    /** Called "Swap" everywhere in the app and the file. */
+    @Override
+    public String getType() {
+        return "Swap";
+    }
+
+    /** A swap is not free, so the summary repeats the wanted item. */
+    @Override
+    public String getListingSummary() {
+        return getTitle() + " - swap for " + wantedInReturn
+                + " (" + getCondition().toLowerCase() + ")";
+    }
+
+    /** Adds the wanted in return field, the one field only a swap has. */
+    @Override
+    public String toFileRecord() {
+        return super.toFileRecord()
+                + RecordIO.SEPARATOR + wantedInReturn;
     }
 }
