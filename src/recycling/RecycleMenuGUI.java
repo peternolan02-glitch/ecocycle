@@ -312,6 +312,7 @@ class AddWasteFormGUI extends JFrame {
                         compostableBox.isSelected());
             }
             manager.addWaste(waste);
+            persist();
             refreshList();
             clearFields();
             JOptionPane.showMessageDialog(this,
@@ -347,6 +348,20 @@ class AddWasteFormGUI extends JFrame {
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message,
                 "Cannot save", JOptionPane.WARNING_MESSAGE);
+    }
+
+    /**
+     * Writes the current logs to the default file so that additions survive a
+     * restart. Only reports a failure - success is a side-effect of saving.
+     */
+    private void persist() {
+        try {
+            manager.saveToFile(WasteManager.DEFAULT_FILE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not save changes:\n" + ex.getMessage(),
+                    "Save failed", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }
 
@@ -488,6 +503,7 @@ class WasteSearchFormGUI extends JFrame {
 
         if (manager.deleteById(id)) {
             displayAll();
+            persist();
         } else {
             JOptionPane.showMessageDialog(this,
                     "Could not find " + id + " any more.",
@@ -505,5 +521,19 @@ class WasteSearchFormGUI extends JFrame {
             listModel.addElement("(nothing to show)");
         }
         captionLabel.setText(caption);
+    }
+
+    /**
+     * Writes the current logs to the default file so that deletions survive a
+     * restart. Only reports a failure - success is a side-effect of saving.
+     */
+    private void persist() {
+        try {
+            manager.saveToFile(WasteManager.DEFAULT_FILE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not save changes:\n" + ex.getMessage(),
+                    "Save failed", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }

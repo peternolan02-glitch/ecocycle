@@ -331,6 +331,7 @@ class LogActivityFormGUI extends JFrame {
                         amount, date);
             }
             manager.addActivity(activity);
+            persist();
             refreshList();
             clearFields();
             String message = "Added " + activity.getId() + "\nCarbon produced: "
@@ -390,6 +391,21 @@ class LogActivityFormGUI extends JFrame {
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message,
                 "Cannot save", JOptionPane.WARNING_MESSAGE);
+    }
+
+    /**
+     * Writes the current activities to the default file so that additions
+     * survive a restart. Only reports a failure - success is a side-effect of
+     * saving.
+     */
+    private void persist() {
+        try {
+            manager.saveToFile(FootprintManager.DEFAULT_FILE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not save changes:\n" + ex.getMessage(),
+                    "Save failed", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }
 
@@ -542,6 +558,7 @@ class GoalSearchFormGUI extends JFrame {
 
         if (manager.deleteById(id)) {
             displayAll();
+            persist();
         } else {
             JOptionPane.showMessageDialog(this,
                     "Could not find " + id + " any more.",
@@ -612,5 +629,20 @@ class GoalSearchFormGUI extends JFrame {
         goalBar.setValue((int) Math.min(150, Math.max(0, percent)));
         goalLabel.setText(String.format("Total %.2f kg CO2e of a %.2f kg goal (%.1f%%)",
                 manager.getTotalCO2e(), manager.getWeeklyGoalKg(), percent));
+    }
+
+    /**
+     * Writes the current activities to the default file so that deletions
+     * survive a restart. Only reports a failure - success is a side-effect of
+     * saving.
+     */
+    private void persist() {
+        try {
+            manager.saveToFile(FootprintManager.DEFAULT_FILE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not save changes:\n" + ex.getMessage(),
+                    "Save failed", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }

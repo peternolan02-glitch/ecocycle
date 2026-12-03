@@ -317,6 +317,7 @@ class PostListingFormGUI extends JFrame {
                         wantedField.getText().trim());
             }
             manager.addListing(listing);
+            persist();
             refreshList();
             clearFields();
             JOptionPane.showMessageDialog(this,
@@ -351,6 +352,21 @@ class PostListingFormGUI extends JFrame {
     private void showError(String message) {
         JOptionPane.showMessageDialog(this, message,
                 "Cannot post", JOptionPane.WARNING_MESSAGE);
+    }
+
+    /**
+     * Writes the current listings to the default file so that additions
+     * survive a restart. Only reports a failure - success is a side-effect of
+     * saving.
+     */
+    private void persist() {
+        try {
+            manager.saveToFile(MarketplaceManager.DEFAULT_FILE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not save changes:\n" + ex.getMessage(),
+                    "Save failed", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }
 
@@ -528,6 +544,7 @@ class BrowseListingFormGUI extends JFrame {
 
         if (manager.deleteById(id)) {
             browseAll();
+            persist();
         } else {
             JOptionPane.showMessageDialog(this,
                     "Could not find " + id + " any more.",
@@ -545,5 +562,20 @@ class BrowseListingFormGUI extends JFrame {
             listModel.addElement("(nothing to show)");
         }
         captionLabel.setText(caption);
+    }
+
+    /**
+     * Writes the current listings to the default file so that deletions
+     * survive a restart. Only reports a failure - success is a side-effect of
+     * saving.
+     */
+    private void persist() {
+        try {
+            manager.saveToFile(MarketplaceManager.DEFAULT_FILE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not save changes:\n" + ex.getMessage(),
+                    "Save failed", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }
