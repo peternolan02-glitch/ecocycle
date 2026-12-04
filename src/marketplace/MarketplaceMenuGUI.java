@@ -61,7 +61,7 @@ public class MarketplaceMenuGUI extends JFrame {
         this.manager = manager;
         loadOnFirstOpen();
 
-        setSize(600, 560);
+        setSize(700, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
@@ -228,7 +228,7 @@ class PostListingFormGUI extends JFrame {
         super("EcoCycle - Post a Listing");
         this.manager = manager;
 
-        setSize(620, 560);
+        setSize(700, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
@@ -396,7 +396,7 @@ class BrowseListingFormGUI extends JFrame {
         super("EcoCycle - Browse / Search / Delete");
         this.manager = manager;
 
-        setSize(660, 540);
+        setSize(750, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
@@ -508,6 +508,7 @@ class BrowseListingFormGUI extends JFrame {
                     id + " is now marked as Claimed.\n\n"
                             + manager.getAvailableReport());
             browseAll();
+            persist();
         } else {
             JOptionPane.showMessageDialog(this,
                     id + " has already been claimed by somebody else.",

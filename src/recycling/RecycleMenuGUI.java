@@ -50,7 +50,7 @@ public class RecycleMenuGUI extends JFrame {
         this.manager = manager;
         loadOnFirstOpen();
 
-        setSize(600, 560);
+        setSize(700, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
@@ -200,7 +200,6 @@ class AddWasteFormGUI extends JFrame {
             new String[]{"Recyclable", "Organic"});
     private final JTextField materialField = new JTextField(14);
     private final JCheckBox cleanBox = new JCheckBox("Already cleaned");
-    private final JCheckBox compostableBox = new JCheckBox("Compostable at home", true);
     private final JTextField weightField = new JTextField(8);
     private final JTextField dateField = new JTextField(10);
 
@@ -214,7 +213,7 @@ class AddWasteFormGUI extends JFrame {
         super("EcoCycle - Add Waste Log");
         this.manager = manager;
 
-        setSize(620, 520);
+        setSize(700, 620);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
@@ -230,7 +229,6 @@ class AddWasteFormGUI extends JFrame {
         AppTheme.addFormRow(form, "Type:", typeCombo);
         AppTheme.addFormRow(form, "Material:", materialField);
         AppTheme.addFormRow(form, "Cleaned?", cleanBox);
-        AppTheme.addFormRow(form, "Compostable?", compostableBox);
         AppTheme.addFormRow(form, "Weight (kg):", weightField);
         AppTheme.addFormRow(form, "Date:", dateField);
 
@@ -308,8 +306,7 @@ class AddWasteFormGUI extends JFrame {
                 waste = new RecyclableWaste(description, material, weight, date,
                         cleanBox.isSelected());
             } else {
-                waste = new OrganicWaste(description, weight, date,
-                        compostableBox.isSelected());
+                waste = new OrganicWaste(description, weight, date, true);
             }
             manager.addWaste(waste);
             persist();
@@ -331,7 +328,6 @@ class AddWasteFormGUI extends JFrame {
         weightField.setText("");
         dateField.setText("");
         cleanBox.setSelected(false);
-        compostableBox.setSelected(true);
         typeCombo.setSelectedIndex(0);
     }
 
@@ -391,7 +387,7 @@ class WasteSearchFormGUI extends JFrame {
         super("EcoCycle - Display / Search / Delete");
         this.manager = manager;
 
-        setSize(650, 520);
+        setSize(750, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);

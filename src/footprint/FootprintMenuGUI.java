@@ -50,7 +50,7 @@ public class FootprintMenuGUI extends JFrame {
         this.manager = manager;
         loadOnFirstOpen();
 
-        setSize(600, 560);
+        setSize(700, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
@@ -219,7 +219,7 @@ class LogActivityFormGUI extends JFrame {
         super("EcoCycle - Log an Activity");
         this.manager = manager;
 
-        setSize(620, 540);
+        setSize(700, 620);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
@@ -439,7 +439,7 @@ class GoalSearchFormGUI extends JFrame {
         super("EcoCycle - Display / Search / Delete");
         this.manager = manager;
 
-        setSize(650, 540);
+        setSize(750, 650);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);

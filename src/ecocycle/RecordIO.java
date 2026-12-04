@@ -1,6 +1,5 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 4 - file input and output
  *
  * Author  : Jamie Stackpoole (25130340)
  * Package : ecocycle  (shared helper)

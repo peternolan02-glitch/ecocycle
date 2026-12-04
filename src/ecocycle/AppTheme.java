@@ -1,6 +1,5 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 2 - GUI prototype
  *
  * Author  : Jamie Stackpoole (25130340)
  * Purpose : One shared look-and-feel so all three sections look the same.

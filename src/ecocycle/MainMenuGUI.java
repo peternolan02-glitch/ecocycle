@@ -1,9 +1,8 @@
 /*
  * EcoCycle - SDG 12 Responsible Consumption and Production
- * Checkpoint 2 - GUI prototype
  *
  * Author  : Jamie Stackpoole (25130340)   (main menu)
- * Author  : Peter Nolan (24338893)   (EcoCycleApp launcher is in EcoCycleApp.java)
+ * Author  : Peter Nolan (24338893)   (EcoCycleApp launcher, below)
  * Purpose : The main menu plus the tiny launcher that opens it. They share a
  *           file because the launcher's whole job is to show this screen.
  *
@@ -16,13 +15,13 @@
 package ecocycle;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import footprint.FootprintMenuGUI;
 import footprint.FootprintManager;
 import marketplace.MarketplaceManager;
@@ -53,7 +52,7 @@ public class MainMenuGUI extends JFrame {
     /** Builds the main menu window. */
     public MainMenuGUI() {
         super("EcoCycle - Main Menu");
-        setSize(560, 470);
+        setSize(650, 550);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(AppTheme.PANEL_BG);
@@ -87,11 +86,6 @@ public class MainMenuGUI extends JFrame {
         buttonPanel.add(exitButton);
 
         getContentPane().add(buttonPanel, BorderLayout.CENTER);
-
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        footer.setBackground(AppTheme.PANEL_BG);
-        footer.add(new JLabel("Final Submission - SDG 12"));
-        getContentPane().add(footer, BorderLayout.SOUTH);
     }
 
     /**
@@ -106,4 +100,21 @@ public class MainMenuGUI extends JFrame {
     }
 }
 
+// EcoCycleApp - package-private launcher: all it does is open the menu above.
+/**
+ * The single entry point of the application.
+ */
+class EcoCycleApp {
 
+    /**
+     * Starts the program by opening the main menu.
+     *
+     * <p>invokeLater runs the code on Swing's Event Dispatch Thread, which is
+     * the thread where all Swing windows must be created.</p>
+     *
+     * @param args not used
+     */
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new MainMenuGUI().setVisible(true));
+    }
+}
